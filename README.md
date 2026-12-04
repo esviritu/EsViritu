@@ -188,6 +188,8 @@ Thank you to past and current developers!
 
 Checking EsViritu virus detections against large NCBI databases with [postviritu](https://github.com/esviritu/postviritu)
 
+You can also [run EsViritu](https://lungfish-genome-explorer.readthedocs.io/en/latest/chapters/06-classification/03-running-esviritu/) and visualize the results in a point-and-click interface using [Lungfish Genome Explorer](https://dhoconno.github.io/lungfish-genome-explorer/).
+
 # Citation
 
 **EsViritu is a sensitive and specific profiler for viral pathogen detection and genome recovery in metagenomes**
