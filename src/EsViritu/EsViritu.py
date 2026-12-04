@@ -164,6 +164,18 @@ def esviritu():
               I highly recommend against changing from default unless your sequencing \
               reads are less than 100 nt, since the parameter will effect false postive rate.'
         )
+    optional_args.add_argument(
+        "--min-align-fraction",
+        dest="MIN_ALIGN_FRACTION", type=float, default=0.9,
+        help='Default: 0.9 -- minimum fraction of the read that is aligned \
+              (alignment length / read length) to pass read-level filter.'
+        )
+    optional_args.add_argument(
+        "--min-align-identity",
+        dest="MIN_ALIGN_IDENTITY", type=float, default=0.8,
+        help='Default: 0.8 -- minimum identity of the aligned part of the read to the reference \
+              ((alignment length - edit distance) / alignment length) to pass read-level filter.'
+        )
     args = parser.parse_args()
 
 
@@ -371,7 +383,9 @@ def esviritu():
             return
         logger.error(
             f"No reads aligned after {stage} mapping in {bam_path} "
-            f"with --min-align-length {args.MINAL}. Exiting..."
+            f"with --min-align-length {args.MINAL}, "
+            f"--min-align-fraction {args.MIN_ALIGN_FRACTION}, "
+            f"--min-align-identity {args.MIN_ALIGN_IDENTITY}. Exiting..."
         )
         if args.KEEP:
             logger.info(f"keeping temp files in {args.TEMP_DIR}")
@@ -394,7 +408,9 @@ def esviritu():
         init_bam_f,
         str(args.MMK),
         str(args.MM_SET),
-        int(args.MINAL)
+        int(args.MINAL),
+        float(args.MIN_ALIGN_FRACTION),
+        float(args.MIN_ALIGN_IDENTITY)
     )
 
     logger.info(f"initial bam: {initial_map_bam}")
@@ -466,7 +482,9 @@ def esviritu():
         sec_bam_f,
         str(args.MMK),
         str(args.MM_SET),
-        int(args.MINAL)
+        int(args.MINAL),
+        float(args.MIN_ALIGN_FRACTION),
+        float(args.MIN_ALIGN_IDENTITY)
     )
     require_alignments(second_map_bam, "second")
 
@@ -522,7 +540,9 @@ def esviritu():
         third_bam_f,
         str(args.MMK),
         str(args.MM_SET),
-        int(args.MINAL)
+        int(args.MINAL),
+        float(args.MIN_ALIGN_FRACTION),
+        float(args.MIN_ALIGN_IDENTITY)
     )
     require_alignments(third_map_bam, "third")
 

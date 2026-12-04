@@ -377,7 +377,8 @@ def various_readstats(
 
 def minimap2_f(
     reference: str, reads: list, cpus: str, sorted_outbf, mmk: str = "500M",
-    mmp: str = "sr", minal: int = 100
+    mmp: str = "sr", minal: int = 100,
+    min_align_fraction: float = 0.9, min_align_identity: float = 0.8
     ) -> str:
 
     '''
@@ -391,6 +392,10 @@ def minimap2_f(
         mmk: -K parameter for minimap2
         mmp: str, minimap2 preset for sequencing tech
         minal: int, minimum alignment length to pass read-level filter.
+        min_align_fraction: float, minimum fraction of the read that is aligned
+            (alignment length / read length) to pass read-level filter.
+        min_align_identity: float, minimum identity of the aligned part of the read
+            ((alignment length - edit distance) / alignment length) to pass read-level filter.
     Returns:
         sorted_outbf
     '''
@@ -449,7 +454,7 @@ def minimap2_f(
                 except:
                     alignAcc: float=0
 
-                if alignLength >= minal and alignProp >= 0.9 and alignAcc >= 0.8:
+                if alignLength >= minal and alignProp >= min_align_fraction and alignAcc >= min_align_identity:
 
                     filtbam.write(record)
 
