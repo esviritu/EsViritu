@@ -31,7 +31,7 @@ def esviritu():
     print(esviritu_script_path)
     def_workdir = os.getcwd()
 
-    __version__='1.3.6'
+    __version__='1.3.7'
 
     esv_start_time = time.perf_counter()
 
@@ -153,7 +153,7 @@ def esviritu():
         )
     optional_args.add_argument(
         "--read-share-threshold",
-        dest="READSHARE", type=float, default=0.33,
+        dest="READSHARE", type=esvf.unit_float, default=0.33,
         help=f"Default: 0.33 -- minimum fraction of reads shared between two references to cluster them\
             during dereplication. The fraction is of the reference with fewer aligned reads."
         )

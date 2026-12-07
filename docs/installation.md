@@ -2,7 +2,7 @@
 
 ### Current Versions
 
-Code: **v1.3.6**
+Code: **v1.3.7**
 
 Database: **v3.2.4**
 
