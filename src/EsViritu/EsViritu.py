@@ -4,7 +4,7 @@ EsViritu.py
 
 Command Line Interface to run full EsViritu pipeline.
 
-Read mapping pipeline for detection and measurement of human and animal virus pathogens 
+Read mapping pipeline for detection and measurement of human and animal virus pathogens
 using sequencing reads from metagenomic environmental or clinical samples.
 """
 
@@ -26,9 +26,9 @@ except:
 
 def esviritu():
     """EsViritu CLI entrypoint function"""
-    pathname = os.path.dirname(__file__)  
-    esviritu_script_path = os.path.abspath(pathname)      
-    print(esviritu_script_path) 
+    pathname = os.path.dirname(__file__)
+    esviritu_script_path = os.path.abspath(pathname)
+    print(esviritu_script_path)
     def_workdir = os.getcwd()
 
     __version__='1.3.5'
@@ -46,21 +46,21 @@ def esviritu():
 
     required_args.add_argument(
         "-r", "--reads", nargs="+",
-        dest="READS", required=True, 
+        dest="READS", required=True,
         help='read file(s) in .fastq format. \
             For unpaired or interleaved paired reads, exactly one file path is required. \
             For paired reads, exactly two file paths are required, separated by a space. \
             Wildcards, e.g /path/to/reads/*fastq, will work but number of files must be correct.'
             )
     required_args.add_argument(
-        "-s", "--sample", 
-        dest="SAMPLE", type=str, required=True, 
+        "-s", "--sample",
+        dest="SAMPLE", type=str, required=True,
         help='Sample name. No space characters, please.'
         )
 
     required_args.add_argument(
-        "-o", "--output_dir", 
-        dest="OUTPUT_DIR", type=str, required=True, 
+        "-o", "--output_dir",
+        dest="OUTPUT_DIR", type=str, required=True,
         help='Output directory name (not a path). Will be created if it does not exist. \
             Can be shared with other samples. No space characters, please. \
             See also --working_directory to create at another path.'
@@ -70,46 +70,46 @@ def esviritu():
 
     optional_args.add_argument('--version', action='version', version=str(__version__))
     optional_args.add_argument(
-        "-t", "--cpu", 
-        dest="CPU", type=int, default = os.cpu_count(),
+        "-t", "--cpu",
+        dest="CPU", type=esvf.pos_int, default = os.cpu_count(),
         help='Example: 32 -- Number of CPUs available for EsViritu. Default = all available CPUs'
         )
     optional_args.add_argument(
-        '-q', "--qual", dest="QUAL", 
+        '-q', "--qual", dest="QUAL",
         type=esvf.str2bool, default=False,
         help='True or False. Remove low-quality reads with fastp?'
         )
     optional_args.add_argument(
-        '-f', "--filter_seqs", 
+        '-f', "--filter_seqs",
         dest="FILTER_SEQS", type=esvf.str2bool, default=False,
         help='True or False. Remove reads aligning to sequences at filter_seqs/filter_seqs.fna ?'
         )
     optional_args.add_argument(
-        "--filter_dir", 
+        "--filter_dir",
         dest="FILTER_DIR", type=str, default='default',
         help='path to directory of sequences to filter. If not set, EsViritu looks for environmental \
             variable ESVIRITU_FILTER. Then, if this variable is unset, it this is unset, \
             DB path is assumed to be ' + esviritu_script_path.replace("src/EsViritu", "filter_seqs")
             )
     optional_args.add_argument(
-        "--temp", 
+        "--temp",
         dest="TEMP_DIR", type=str, default='default',
         help='path of temporary directory. Default is {OUTPUT_DIR}/{SAMPLE}_temp/'
         )
     optional_args.add_argument(
-        "--keep", 
+        "--keep",
         dest="KEEP", type=esvf.str2bool, default=False,
         help='True of False. Keep the intermediate files located in the temporary directory? \
             These can add up, so it is not recommended if space is a concern.'
         )
     optional_args.add_argument(
-        "-p", "--read_format", 
+        "-p", "--read_format",
         dest="READ_FMT", type=str.lower, choices=['unpaired', 'paired', 'interleaved'], default='paired',
         help='unpaired, paired, or interleaved. Paired input requires 2 files \
             (R1, then R2); interleaved input requires 1 file after -r argument.'
         )
     optional_args.add_argument(
-        "-mmP", "--minimap2-preset", dest="MM_SET", type=str, choices=['sr', 'map-hifi', 'lr:hq', 'sense'], 
+        "-mmP", "--minimap2-preset", dest="MM_SET", type=str, choices=['sr', 'map-hifi', 'lr:hq', 'sense'],
         default='sr',
         help=f'Default = sr -- minimap2 alignment preset. \
             sr: short read data (Illumina, other high-accuracy short reads). \
@@ -120,7 +120,7 @@ def esviritu():
             fastp is not intended for long reads.'
         )
     optional_args.add_argument(
-        "--db", 
+        "--db",
         dest="DB", type=str, default='default',
         help='path to sequence database. If not set, EsViritu looks for environmental \
             variable ESVIRITU_DB. Then, if this variable is unset, it this is unset, \
@@ -128,26 +128,26 @@ def esviritu():
             As of EsViritu v1.0.0, DB v3.1.0 or higher is required.")
         )
     optional_args.add_argument(
-        "-wd", "--working_directory", 
-        dest="c_workdir", type=str, default=def_workdir, 
+        "-wd", "--working_directory",
+        dest="c_workdir", type=str, default=def_workdir,
         help=f"Default: {def_workdir} -- Set working directory with absolute or relative path. \
             Run directory will be created within."
         )
     optional_args.add_argument(
-        "-mmK", "--minimap2-K", 
-        dest="MMK", type=str, default="50M", 
+        "-mmK", "--minimap2-K",
+        dest="MMK", type=str, default="50M",
         help=f"Default: 50M -- minimap2 K parameter for Number of bases loaded \
             into memory to process in a mini-batch. Reducing this value lowers memory consumption"
         )
     optional_args.add_argument(
-        "--species-threshold", 
-        dest="spthresh", type=float, default=0.90, 
+        "--species-threshold",
+        dest="spthresh", type=esvf.unit_float, default=0.90,
         help=f"Default: 0.90 -- minimum ANI of reads to reference to classify record at species level.\
             There is no perfect metric for this."
         )
     optional_args.add_argument(
         "--subspecies-threshold",
-        dest="subspthresh", type=float, default=0.95,
+        dest="subspthresh", type=esvf.unit_float, default=0.95,
         help=f"Default: 0.95 -- minimum ANI of reads to reference to classify record at subspecies level.\
             There is no perfect metric for this."
         )
@@ -159,22 +159,24 @@ def esviritu():
         )
     optional_args.add_argument(
         "--min-align-length",
-        dest="MINAL", type=int, default=100,
+        dest="MINAL", type=esvf.pos_int, default=100,
         help='Default: 100. Minimum alignment length to pass read-level filter. \
               I highly recommend against changing from default unless your sequencing \
               reads are less than 100 nt, since the parameter will effect false postive rate.'
         )
     optional_args.add_argument(
         "--min-align-fraction",
-        dest="MIN_ALIGN_FRACTION", type=float, default=0.9,
+        dest="MIN_ALIGN_FRACTION", type=esvf.unit_float, default=0.9,
         help='Default: 0.9 -- minimum fraction of the read that is aligned \
-              (alignment length / read length) to pass read-level filter.'
+              (alignment length / read length) to pass read-level filter. \
+              I recommend against changing this.'
         )
     optional_args.add_argument(
         "--min-align-identity",
-        dest="MIN_ALIGN_IDENTITY", type=float, default=0.8,
+        dest="MIN_ALIGN_IDENTITY", type=esvf.unit_float, default=0.8,
         help='Default: 0.8 -- minimum identity of the aligned part of the read to the reference \
-              ((alignment length - edit distance) / alignment length) to pass read-level filter.'
+              ((alignment length - edit distance) / alignment length) to pass read-level filter. \
+              I recommend against changing this.'
         )
     args = parser.parse_args()
 
@@ -213,7 +215,7 @@ def esviritu():
 
     # file gets saved to a specified file
     log_file_path = os.path.join(
-        out_directory, 
+        out_directory,
         f"{args.SAMPLE}_esviritu.log"
         )
     try:
@@ -234,13 +236,13 @@ def esviritu():
 
     esvf.print_esviritu_banner()
     esvf.ghost_banner()
-    
+
     if str(args.TEMP_DIR) == "default":
         args.TEMP_DIR = os.path.join(
             out_directory,
             f"{args.SAMPLE}_temp"
         )
-    
+
 
     if len(args.READS) != 2 and args.READ_FMT == "paired":
         logger.error("if stating --read_format paired, must provide exactly 2 read files")
@@ -292,21 +294,21 @@ def esviritu():
         args.FILTER_DIR = os.getenv('ESVIRITU_FILTER')
     elif args.FILTER_DIR == "default":
         args.FILTER_DIR = esviritu_script_path.replace("src/EsViritu", "filter_seqs")
-    
+
     logger.info(f"DB: {str(args.DB)}")
 
     logger.info(f"version {str(__version__)}")
 
     tool_dep_list = ['minimap2', 'fastp', 'seqkit', 'samtools']
-    
+
     for tool in tool_dep_list:
         if not esvf.is_tool(tool):
             logger.warning(f"{tool} is not found. Exiting.")
             sys.exit()
-    
+
     # parameters to yaml
 
-    params_dict = vars(args).copy() 
+    params_dict = vars(args).copy()
     params_dict['version'] = str(__version__)
     params_dict['log_file'] = log_file_path
 
@@ -332,7 +334,7 @@ def esviritu():
     ###### Beginning main alignment pipeline #######
     ################################################
     ################################################
-    
+
     logger.info(f"main read processing starting for {args.SAMPLE}")
 
     trim_filter_fn = timed_function(logger=logger)(esvf.trim_filter)
@@ -420,7 +422,7 @@ def esviritu():
 
     # Load virus info metadata table in polars
     vir_meta_df = pl.read_csv(
-        db_metadata, 
+        db_metadata,
         separator='\t',
         schema_overrides={"TaxID": pl.String}
         )
@@ -684,7 +686,7 @@ def esviritu():
         logger.info(f"generating reactable report...")
         start_time = time.perf_counter()
         reactableR_path = os.path.join(
-            os.path.dirname(__file__), 
+            os.path.dirname(__file__),
             'EsViritu_general_reactable1.R'
             )
         reactablecmd = [
@@ -732,5 +734,3 @@ def esviritu():
 
 if __name__ == "__main__":
     esviritu()
-
-
