@@ -34,9 +34,21 @@ def str2bool(v):
     else:
         raise argparse.ArgumentTypeError('Boolean value expected.')
 
+def unit_float(v):
+    f = float(v)
+    if not 0.0 <= f <= 1.0:
+        raise argparse.ArgumentTypeError(f"{v} must be between 0 and 1 (a fraction, not a percent)")
+    return f
+
+def pos_int(v):
+    i = int(v)
+    if i < 1:
+        raise argparse.ArgumentTypeError(f"{v} must be a positive integer")
+    return i
+
 def is_tool(name):
     """Check whether `name` is on PATH."""
-    
+
     return shutil.which(name) is not None
 
 def trim_filter(reads: list, outdir: str, tempdir: str, trim: bool, filter: bool, sample_name: str,
@@ -138,7 +150,7 @@ def trim_filter(reads: list, outdir: str, tempdir: str, trim: bool, filter: bool
                 read1, read2 = input_fastq
                 fastp_stat_paired_cmd = [
                     "fastp", "-i", read1, "-I", read2,
-                    "-w", str(fastp_threads), "--html", pre_filt_fastp_html, 
+                    "-w", str(fastp_threads), "--html", pre_filt_fastp_html,
                     "--json", pre_filt_fastp_json
                 ]
                 try:
@@ -160,7 +172,7 @@ def trim_filter(reads: list, outdir: str, tempdir: str, trim: bool, filter: bool
             else:
                 fastp_stat_single_cmd = [
                     "fastp", "-i", input_fastq[0],
-                    "-w", str(fastp_threads), "--html", pre_filt_fastp_html, 
+                    "-w", str(fastp_threads), "--html", pre_filt_fastp_html,
                     "--json", pre_filt_fastp_json
                 ]
                 try:
@@ -212,7 +224,7 @@ def trim_filter(reads: list, outdir: str, tempdir: str, trim: bool, filter: bool
 
         if paired == "paired":
             output_fastq = [unmapped_fastq1, unmapped_fastq2]
-        else: 
+        else:
             output_fastq = [filtered_fastq]
         return output_fastq
     else:
@@ -223,7 +235,7 @@ def trim_filter(reads: list, outdir: str, tempdir: str, trim: bool, filter: bool
 def fastp_stats(reads: list, outdir: str, sample_name: str, trimarg: bool, filtarg: bool,
                 tempdir: str, paired: str = "paired", threads: int = 4) -> str:
     """
-    Getting stats for EsViritu denominator (total reads into main pipeline). 
+    Getting stats for EsViritu denominator (total reads into main pipeline).
     Running fastp if necessary.
     """
     pipeline_stats_fastp_html = os.path.join(outdir, f"{sample_name}.fastp.html")
@@ -242,7 +254,7 @@ def fastp_stats(reads: list, outdir: str, sample_name: str, trimarg: bool, filta
     pre_filt_json = os.path.join(tempdir, f"{sample_name}.pre_filt.fastp.json")
     trim_html = os.path.join(tempdir, f"{sample_name}.fastp.html")
     pre_filt_html = os.path.join(tempdir, f"{sample_name}.pre_filt.fastp.html")
-    
+
     if trimarg and not filtarg and os.path.isfile(trim_json):
         # Reuse stats from quality trimming step
         shutil.copy(trim_json, pipeline_stats_fastp_json)
@@ -257,7 +269,7 @@ def fastp_stats(reads: list, outdir: str, sample_name: str, trimarg: bool, filta
         read1, read2 = reads
         fastp_stat_paired_cmd = [
             "fastp", "-i", read1, "-I", read2,
-            "-w", str(fastp_threads), "--html", pipeline_stats_fastp_html, 
+            "-w", str(fastp_threads), "--html", pipeline_stats_fastp_html,
             "--json", pipeline_stats_fastp_json
         ]
         try:
@@ -279,7 +291,7 @@ def fastp_stats(reads: list, outdir: str, sample_name: str, trimarg: bool, filta
     else:
         fastp_stat_single_cmd = [
             "fastp", "-i", reads[0],
-            "-w", str(fastp_threads), "--html", pipeline_stats_fastp_html, 
+            "-w", str(fastp_threads), "--html", pipeline_stats_fastp_html,
             "--json", pipeline_stats_fastp_json
         ]
         try:
@@ -287,21 +299,21 @@ def fastp_stats(reads: list, outdir: str, sample_name: str, trimarg: bool, filta
         except Exception as e:
             logger.error(f"fastp_stat_single_cmd failed: {fastp_stat_single_cmd}\nError: {e}")
             raise
-    
+
     ## get total reads from fastp json
     # The pipeline_stats_fastp_json now contains stats for the final preprocessed reads.
-    # - If we copied from trim fastp.json (trim=True, filter=False), use "after_filtering" 
+    # - If we copied from trim fastp.json (trim=True, filter=False), use "after_filtering"
     #   to get post-quality-filter count.
-    # - Otherwise, we ran fastp on already-processed reads just to count them, 
+    # - Otherwise, we ran fastp on already-processed reads just to count them,
     #   so use "before_filtering" (no filtering was applied in this counting run).
     total_reads = None
     copied_from_trim = (
-        trimarg and 
-        not filtarg and 
+        trimarg and
+        not filtarg and
         os.path.isfile(os.path.join(tempdir, f"{sample_name}.fastp.json"))
     )
     which_reads = "after_filtering" if copied_from_trim else "before_filtering"
-        
+
     try:
         with open(pipeline_stats_fastp_json, "r") as f:
             data = json.load(f)
@@ -311,7 +323,7 @@ def fastp_stats(reads: list, outdir: str, sample_name: str, trimarg: bool, filta
     return total_reads
 
 def various_readstats(
-    outdir: str, sample_name: str, trimarg: bool, 
+    outdir: str, sample_name: str, trimarg: bool,
     filtarg: bool,tempdir: str, filtered_reads: str
     ) -> str:
     """
@@ -331,9 +343,9 @@ def various_readstats(
     yaml_readcount_path = os.path.join(outdir, f"{sample_name}_esviritu.readstats.yaml")
 
     readstats_dict = {}
-    
+
     # Track reads at each filtering stage for full visibility into read attrition
-    
+
     # 1. Pre-quality filter reads (only when trimming was performed)
     if trimarg and os.path.isfile(pre_qual_json):
         try:
@@ -342,7 +354,7 @@ def various_readstats(
                 readstats_dict["reads pre-quality filter"] = data["summary"]["before_filtering"]["total_reads"]
         except Exception as e:
             logger.warning(f"Could not parse pre-qual reads from fastp JSON: {e}")
-    
+
     # 2. Pre-host removal reads (when host filtering was performed)
     if filtarg:
         if os.path.isfile(pre_filt_json):
@@ -377,7 +389,8 @@ def various_readstats(
 
 def minimap2_f(
     reference: str, reads: list, cpus: str, sorted_outbf, mmk: str = "500M",
-    mmp: str = "sr", minal: int = 100
+    mmp: str = "sr", minal: int = 100,
+    min_align_fraction: float = 0.9, min_align_identity: float = 0.8
     ) -> str:
 
     '''
@@ -391,10 +404,14 @@ def minimap2_f(
         mmk: -K parameter for minimap2
         mmp: str, minimap2 preset for sequencing tech
         minal: int, minimum alignment length to pass read-level filter.
+        min_align_fraction: float, minimum fraction of the read that is aligned
+            (alignment length / read length) to pass read-level filter.
+        min_align_identity: float, minimum identity of the aligned part of the read
+            ((alignment length - edit distance) / alignment length) to pass read-level filter.
     Returns:
         sorted_outbf
     '''
-    
+
     map_command = ['minimap2', '-t', cpus, '-a']
 
     if mmp in ("sr", "lr:hq", "map-hifi"):
@@ -403,14 +420,14 @@ def minimap2_f(
         map_command += ['-x', 'sr', '-k', '11', '-w', '10']
 
     map_command += [
-        '--secondary=yes', 
+        '--secondary=yes',
         '--secondary-seq',
         '--sam-hit-only', "--MD",
         '-f', '10000',
         '-N', '100',
         '-p', '0.90',
         '-K', mmk,
-        reference, 
+        reference,
         *reads
         ]
 
@@ -422,7 +439,7 @@ def minimap2_f(
         ) as mini2_proc:
 
         fd_child = mini2_proc.stdout.fileno()
-    
+
         # read minimap2 output with pysam
 
         with pysam.AlignmentFile(fd_child, 'r') as ministream:
@@ -449,7 +466,7 @@ def minimap2_f(
                 except:
                     alignAcc: float=0
 
-                if alignLength >= minal and alignProp >= 0.9 and alignAcc >= 0.8:
+                if alignLength >= minal and alignProp >= min_align_fraction and alignAcc >= min_align_identity:
 
                     filtbam.write(record)
 
@@ -547,13 +564,13 @@ def _calculate_contig_stats_batch(args) -> list:
 def bam_to_coverm_table(bam_path: str, sample: str, max_workers: int, include_secondary: bool = False) -> pl.DataFrame:
     """
     Optimized version of bam_to_coverm_table that processes contigs in parallel.
-    
+
     Args:
         bam_path: Path to the input BAM file
         sample: Sample name
         include_secondary: Whether to include secondary alignments
         max_workers: Maximum number of worker processes to use
-        
+
     Returns:
         polars.DataFrame with coverage and diversity statistics
     """
@@ -590,7 +607,7 @@ def bam_to_coverm_table(bam_path: str, sample: str, max_workers: int, include_se
     # Add sample name and convert to DataFrame
     for record in records:
         record["sample"] = sample
-        
+
     return pl.DataFrame(records)
 
 ## take filtered .bam, make preliminary consensus .fastas
@@ -604,21 +621,21 @@ def bam_to_consensus_fasta(bam_path: str, sample: str, output_fasta: str = None)
 
     if output_fasta is None:
         output_fasta = bam_path.replace('.bam', '.consensus.fasta')
-    
+
     # Create a temporary output file for samtools consensus
     temp_output = output_fasta + '.temp'
-    
+
     # samtools consensus command
     cmd = [
         'samtools', 'consensus',
-        '-m', 'simple', 
+        '-m', 'simple',
         '-q', '-c', '0.51',
         '-o', temp_output,
         bam_path
     ]
     try:
         subprocess.run(cmd, check=True)
-        
+
         # Process the FASTA file to append "_consensus" to each header
         with open(temp_output, 'r') as infile, open(output_fasta, 'w') as outfile:
             for line in infile:
@@ -627,10 +644,10 @@ def bam_to_consensus_fasta(bam_path: str, sample: str, output_fasta: str = None)
                     outfile.write(f"{line.rstrip()}_{sample}_consensus\n")
                 else:
                     outfile.write(line)
-                    
+
         # Remove temporary file
         os.remove(temp_output)
-        
+
     except Exception as e:
         logger.error(f"samtools consensus failed: {cmd}\nError: {e}")
         raise
@@ -834,11 +851,11 @@ def consensus_lca_taxonomy(
     # read preset: consensus genomes are reference-like sequences, so we want the
     # most sensitive seeding (k=11, w=10) to recover all near-equal reference hits.
     map_command = [
-        "minimap2", 
-        "-t", str(cpus), 
+        "minimap2",
+        "-t", str(cpus),
         "-c", "--cs",
-        "-x", "sr", 
-        "-k", "11", 
+        "-x", "sr",
+        "-k", "11",
         "-w", "10",
         "--secondary=yes",
         "-f", "10000",
@@ -1078,7 +1095,7 @@ def assembly_table_maker(
         "Segment", "Accession", "Assembly",
         "Asm_length", "kingdom", "phylum", "tclass", "order",
         "family", "genus", "species", "subspecies", "adj_taxonomy", "RPKMF",
-        "read_count", "covered_bases", "mean_coverage", 
+        "read_count", "covered_bases", "mean_coverage",
         "avg_read_identity", "consensus_ref_identity", "Pi", "filtered_reads_in_sample"
     ]).sort([
         "family", "genus", "species", "Assembly", "Segment"
@@ -1088,9 +1105,9 @@ def assembly_table_maker(
 
     # Group/summarize by assembly (for segmented viruses)
     assem_df = merged2.group_by(
-        ["sample_ID", "filtered_reads_in_sample", "Assembly", 
-        "Asm_length", "kingdom", "phylum", "tclass", "order", 
-        "family", "genus", "species", "subspecies", "adj_taxonomy"] 
+        ["sample_ID", "filtered_reads_in_sample", "Assembly",
+        "Asm_length", "kingdom", "phylum", "tclass", "order",
+        "family", "genus", "species", "subspecies", "adj_taxonomy"]
     ).agg(
         # read_count
         pl.col("read_count").sum().alias("read_count"),
@@ -1339,7 +1356,7 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
 
     # Build graph representation with direct connections
     direct_connections = defaultdict(set)
-    
+
     # Map assemblies to their total reads
     total_reads = {}
 
@@ -1354,7 +1371,7 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
             max_avg_identity[asm] = val
         elif val > cur:
             max_avg_identity[asm] = val
-    
+
     # Process edges and collect read counts
     for row in df.iter_rows(named=True):
         n_shared = row['n_shared_reads']
@@ -1363,10 +1380,10 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
         total_reads[row['assembly_b']] = row['total_reads_b']
         if has_avg:
             _update_max_identity(row['assembly_a'], row.get('avg_read_identity_a'))
-        
+
         if min_reads == 0:
             continue
-            
+
         share = n_shared / min_reads
         if share >= threshold:
             # Store direct connections in both directions
@@ -1377,17 +1394,17 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
     if has_avg:
         for row in df.iter_rows(named=True):
             _update_max_identity(row['assembly_b'], row.get('avg_read_identity_b'))
-    
+
     # Get all assemblies
     all_assemblies = set(df['assembly_a'].to_list()) | set(df['assembly_b'].to_list())
-    
+
     # Track which assemblies have been assigned to clusters
     assigned = set()
     # Store final cluster assignments
     records = []
     # Generate unique cluster IDs
     next_cluster_id = 1
-    
+
     # Keep trying to cluster until no assemblies remain or no more clusters can be formed
     remaining = list(all_assemblies)
     while remaining:
@@ -1396,18 +1413,18 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
         remaining.sort(
             key=lambda a: (-total_reads.get(a, 0), -max_avg_identity.get(a, float('-inf')), a)
         )
-        
+
         # Try to create a new cluster with the assembly having most reads (break ties by avg_read_identity) as exemplar
         exemplar_candidate = remaining[0]
-        
+
         # Find all assemblies directly connected to the exemplar
         directly_connected = direct_connections[exemplar_candidate]
-        
+
         # If exemplar has connections, create a cluster
         if directly_connected:
             cluster_id = f"cluster_{next_cluster_id}"
             next_cluster_id += 1
-            
+
             # Add exemplar to cluster
             records.append({
                 'cluster_id': cluster_id,
@@ -1417,7 +1434,7 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
                 'is_exemplar': True
             })
             assigned.add(exemplar_candidate)
-            
+
             # Add directly connected assemblies to cluster
             for assembly in directly_connected:
                 if assembly not in assigned:  # Only add if not already in a cluster
@@ -1441,10 +1458,10 @@ def cluster_assemblies_by_read_sharing(df, threshold=0.33) -> pl.DataFrame:
                 'is_exemplar': True
             })
             assigned.add(exemplar_candidate)
-        
+
         # Update list of remaining assemblies
         remaining = [a for a in all_assemblies if a not in assigned]
-    
+
     return pl.DataFrame(records)
 
 ## read ANI function
@@ -1549,7 +1566,7 @@ def tax_profile(assem_df: pl.DataFrame, sp_cutoff: float = 0.90, subsp_cutoff: f
         assem_df: pl.DataFrame, Assembly dataframe from assembly_table_maker (second return value)
         sp_cutoff: float, ANI cutoff for species-level classification (default 0.90)
         subsp_cutoff: float, ANI cutoff for subspecies-level classification (default 0.95)
-        
+
     Returns:
         pl.DataFrame: tax_df DataFrame
     """
@@ -1562,7 +1579,7 @@ def tax_profile(assem_df: pl.DataFrame, sp_cutoff: float = 0.90, subsp_cutoff: f
     adjust_df = assem_df.with_columns(
         pl.when(eff_id < sp_cutoff)
         .then(
-            pl.lit("s__unclassified_") + 
+            pl.lit("s__unclassified_") +
             pl.col("genus").str.replace("^g__", "").str.replace("^unclassified_", "")
         )
         .otherwise(pl.col("species"))
@@ -1570,16 +1587,16 @@ def tax_profile(assem_df: pl.DataFrame, sp_cutoff: float = 0.90, subsp_cutoff: f
     ).with_columns(
         pl.when(eff_id < subsp_cutoff)
         .then(
-            pl.lit("t__unclassified_") + 
+            pl.lit("t__unclassified_") +
             pl.col("species").str.replace("^s__", "").str.replace("^unclassified_", "")
         )
         .otherwise(pl.col("subspecies"))
         .alias("subspecies")
     )
-    
+
     # Group by taxonomic levels including the new subspecies classification
     tax_df = adjust_df.group_by([
-        "sample_ID", "filtered_reads_in_sample", "kingdom", "phylum", 
+        "sample_ID", "filtered_reads_in_sample", "kingdom", "phylum",
         "tclass", "order", "family", "genus", "species", "subspecies"
     ]).agg([
         pl.col("read_count").sum().alias("read_count"),
@@ -1594,7 +1611,7 @@ def tax_profile(assem_df: pl.DataFrame, sp_cutoff: float = 0.90, subsp_cutoff: f
     ).with_columns(
         pl.col("assembly_list").list.join(",")
     )
-    
+
     return tax_df
 
 
